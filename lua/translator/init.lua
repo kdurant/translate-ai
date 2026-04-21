@@ -8,6 +8,7 @@ local defaultConfig = {
     apiKey = nil,
     model = "gpt-4o-mini",
     timeout = 30000,
+    showSourceText = false,
 }
 
 local config = vim.deepcopy(defaultConfig)
@@ -178,7 +179,9 @@ function M.translate(mode)
             return
         end
 
-        ui.show(text, result)
+        ui.show(text, result, {
+            showSourceText = config.showSourceText,
+        })
     end)
 end
 

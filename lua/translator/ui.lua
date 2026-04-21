@@ -54,13 +54,19 @@ local function mapCloseKeys(bufId)
     end
 end
 
-function M.show(sourceText, translatedText)
+function M.show(sourceText, translatedText, opts)
     closeWindow()
 
+    local showSourceText = opts and opts.showSourceText
     local lines = {}
-    appendSection(lines, "原文：", sourceText)
-    table.insert(lines, "")
-    appendSection(lines, "译文：", translatedText)
+
+    if showSourceText then
+        appendSection(lines, "原文：", sourceText)
+        table.insert(lines, "")
+        appendSection(lines, "译文：", translatedText)
+    else
+        lines = getLines(translatedText)
+    end
 
     local width = math.max(20, math.floor(vim.o.columns * 0.4))
     local height = math.min(#lines, math.max(1, math.floor(vim.o.lines * 0.4)))

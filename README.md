@@ -10,6 +10,7 @@ require("translator").setup({
     api_key = os.getenv("OPENAI_API_KEY"),
     model = "gpt-4o-mini",
     timeout = 30000,
+    show_source_text = false,
 })
 
 vim.keymap.set("n", "<leader>tr", function()
@@ -41,3 +42,4 @@ end, { desc = "翻译选区" })
 - `api_key`: API 密钥，必填
 - `model`: 模型名，默认 `gpt-4o-mini`
 - `timeout`: 请求超时，单位毫秒，默认 `30000`
+- `show_source_text`: 是否在浮窗中显示原文，默认 `false`
