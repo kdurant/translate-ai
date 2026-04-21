@@ -12,9 +12,20 @@ require("translator").setup({
     timeout = 30000,
 })
 
-vim.keymap.set({ "n", "x" }, "<leader>tr", function()
-    require("translator").translate()
-end, { desc = "翻译单词或选区" })
+vim.keymap.set("n", "<leader>tr", function()
+    require("translator").translate("n")
+end, { desc = "翻译光标单词" })
+
+vim.keymap.set("x", "<leader>tr", function()
+    require("translator").translate("x")
+end, { desc = "翻译选区" })
+
+-- 如果你的映射会先退出 visual，再调用函数，也可以这样写
+vim.keymap.set("x", "<leader>tr", function()
+    vim.schedule(function()
+        require("translator").translate("x")
+    end)
+end, { desc = "翻译选区" })
 ```
 
 ## 行为
@@ -22,7 +33,7 @@ end, { desc = "翻译单词或选区" })
 - normal 模式下翻译光标所在单词
 - visual 模式下翻译选中内容
 - 结果显示在浮窗中
-- 在浮窗中按 `<Esc>` 关闭
+- 在浮窗中按任意键关闭
 
 ## 配置项
 

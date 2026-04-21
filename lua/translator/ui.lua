@@ -5,6 +5,18 @@ local state = {
     bufId = nil,
 }
 
+local closeKeys = {
+    "<Esc>",
+    "<CR>",
+    "<Space>",
+    "<BS>",
+    "<Tab>",
+    "<Left>",
+    "<Right>",
+    "<Up>",
+    "<Down>",
+}
+
 local function closeWindow()
     if state.winId and vim.api.nvim_win_is_valid(state.winId) then
         vim.api.nvim_win_close(state.winId, true)
@@ -23,11 +35,34 @@ local function getLines(text)
     return lines
 end
 
-function M.show(text)
+local function appendSection(lines, title, text)
+    table.insert(lines, title)
+
+    for _, line in ipairs(getLines(text)) do
+        table.insert(lines, line)
+    end
+end
+
+local function mapCloseKeys(bufId)
+    for charCode = 32, 126 do
+        local key = string.char(charCode)
+        vim.keymap.set("n", key, closeWindow, { buffer = bufId, silent = true, nowait = true })
+    end
+
+    for _, key in ipairs(closeKeys) do
+        vim.keymap.set("n", key, closeWindow, { buffer = bufId, silent = true, nowait = true })
+    end
+end
+
+function M.show(sourceText, translatedText)
     closeWindow()
 
-    local lines = getLines(text)
-    local width = math.max(20, math.floor(vim.o.columns * 0.5))
+    local lines = {}
+    appendSection(lines, "原文：", sourceText)
+    table.insert(lines, "")
+    appendSection(lines, "译文：", translatedText)
+
+    local width = math.max(20, math.floor(vim.o.columns * 0.4))
     local height = math.min(#lines, math.max(1, math.floor(vim.o.lines * 0.4)))
 
     local bufId = vim.api.nvim_create_buf(false, true)
@@ -55,7 +90,7 @@ function M.show(text)
     vim.wo[winId].linebreak = true
     vim.wo[winId].cursorline = false
 
-    vim.keymap.set("n", "<Esc>", closeWindow, { buffer = bufId, silent = true, nowait = true })
+    mapCloseKeys(bufId)
 
     state.winId = winId
     state.bufId = bufId

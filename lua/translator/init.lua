@@ -30,9 +30,36 @@ local function normalizeConfig(opts)
     return normalized
 end
 
+local function shouldUseVisualSelection(mode)
+    if mode == "x" or mode == "v" then
+        return true
+    end
+
+    local currentMode = vim.fn.mode()
+    if currentMode == "v" or currentMode == "V" or currentMode == "\22" then
+        return true
+    end
+
+    return false
+end
+
 local function getVisualSelection()
-    local startPos = vim.fn.getpos("'<")
-    local endPos = vim.fn.getpos("'>")
+    local startPos, endPos, selMode
+
+    local currentMode = vim.api.nvim_get_mode().mode
+    if currentMode == "v" or currentMode == "V" or currentMode == "\22" then
+        -- 通过 <cmd> 映射调用时仍处于可视模式，'< '> 尚未更新
+        -- 使用 v 标记（选区锚点）和光标位置获取当前选区
+        startPos = vim.fn.getpos("v")
+        endPos = vim.fn.getpos(".")
+        selMode = currentMode
+    else
+        -- 已退出可视模式，'< '> 标记已正确更新
+        startPos = vim.fn.getpos("'<")
+        endPos = vim.fn.getpos("'>")
+        selMode = vim.fn.visualmode()
+    end
+
     local startRow = startPos[2]
     local startCol = startPos[3]
     local endRow = endPos[2]
@@ -47,20 +74,44 @@ local function getVisualSelection()
         startCol, endCol = endCol, startCol
     end
 
-    local mode = vim.fn.visualmode()
     local lines = vim.api.nvim_buf_get_lines(0, startRow - 1, endRow, false)
     if #lines == 0 then
         return nil
     end
 
-    if mode == "V" then
+    if selMode == "V" then
         return table.concat(lines, "\n")
     end
 
-    lines[1] = string.sub(lines[1], startCol)
-    lines[#lines] = string.sub(lines[#lines], 1, endCol)
+    if selMode == "\22" then
+        local blockLines = {}
+        for _, line in ipairs(lines) do
+            table.insert(blockLines, string.sub(line, startCol, endCol))
+        end
 
-    return table.concat(lines, "\n")
+        return table.concat(blockLines, "\n")
+    end
+
+    local textLines = vim.api.nvim_buf_get_text(0, startRow - 1, startCol - 1, endRow - 1, endCol, {})
+    if #textLines == 0 then
+        return nil
+    end
+
+    return table.concat(textLines, "\n")
+end
+
+local function captureVisualSelection(mode)
+    if not shouldUseVisualSelection(mode) then
+        return nil
+    end
+
+    local visualText = getVisualSelection()
+
+    if visualText == nil or vim.trim(visualText) == "" then
+        return nil
+    end
+
+    return visualText
 end
 
 local function getWordUnderCursor()
@@ -72,10 +123,18 @@ local function getWordUnderCursor()
     return word
 end
 
-local function getText()
-    local visualText = getVisualSelection()
-    if visualText and vim.trim(visualText) ~= "" then
-        return visualText, nil
+local function getText(mode, selectedText)
+    if selectedText and vim.trim(selectedText) ~= "" then
+        return selectedText, nil
+    end
+
+    if shouldUseVisualSelection(mode) then
+        local visualText = captureVisualSelection(mode)
+        if visualText then
+            return visualText, nil
+        end
+
+        return nil, "选区为空"
     end
 
     local word = getWordUnderCursor()
@@ -83,14 +142,14 @@ local function getText()
         return word, nil
     end
 
-    return nil, "没有可翻译内容"
+    return nil, "光标下没有可翻译内容"
 end
 
 function M.setup(opts)
     config = vim.tbl_deep_extend("force", vim.deepcopy(defaultConfig), normalizeConfig(opts))
 end
 
-function M.translate()
+function M.translate(mode)
     if not config.apiUrl or config.apiUrl == "" then
         notify("未配置 apiUrl", vim.log.levels.ERROR)
         return
@@ -101,7 +160,13 @@ function M.translate()
         return
     end
 
-    local text, errorMessage = getText()
+    local actualMode = mode
+    if actualMode == nil then
+        actualMode = "n"
+    end
+
+    local selectedText = captureVisualSelection(actualMode)
+    local text, errorMessage = getText(actualMode, selectedText)
     if not text then
         notify(errorMessage, vim.log.levels.WARN)
         return
@@ -113,7 +178,7 @@ function M.translate()
             return
         end
 
-        ui.show(result)
+        ui.show(text, result)
     end)
 end
 
