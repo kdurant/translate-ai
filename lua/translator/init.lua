@@ -9,6 +9,7 @@ local defaultConfig = {
     model = "gpt-4o-mini",
     timeout = 30000,
     showSourceText = false,
+    prompt = "Translate the following text into Chinese. Only output the translation:\n\n{text}",
 }
 
 local config = vim.deepcopy(defaultConfig)

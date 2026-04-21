@@ -8,8 +8,8 @@ local function joinUrl(baseUrl, path)
     return baseUrl .. path
 end
 
-local function buildPrompt(text)
-    return "Translate the following text into Chinese. Only output the translation:\n\n" .. text
+local function buildPrompt(prompt, text)
+    return (prompt or "Translate the following text into Chinese. Only output the translation:\n\n{text}"):gsub("{text}", text)
 end
 
 local function extractError(body)
@@ -53,7 +53,7 @@ function M.translate(config, text, callback)
         messages = {
             {
                 role = "user",
-                content = buildPrompt(text),
+                content = buildPrompt(config.prompt, text),
             },
         },
     }

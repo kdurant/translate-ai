@@ -11,22 +11,14 @@ require("translator").setup({
     model = "gpt-4o-mini",
     timeout = 30000,
     show_source_text = false,
+    prompt = "将以下文本翻译成中文，只输出翻译结果. 如果只有一个单词，需要显示单词的常见词性，意思\n{text}",
+
 })
 
-vim.keymap.set("n", "<leader>tr", function()
-    require("translator").translate("n")
-end, { desc = "翻译光标单词" })
+vim.keymap.set({ "n", "x" }, "<space>df", function()
+    require("translator").translate()
+end, { desc = "翻译单词或选区" })
 
-vim.keymap.set("x", "<leader>tr", function()
-    require("translator").translate("x")
-end, { desc = "翻译选区" })
-
--- 如果你的映射会先退出 visual，再调用函数，也可以这样写
-vim.keymap.set("x", "<leader>tr", function()
-    vim.schedule(function()
-        require("translator").translate("x")
-    end)
-end, { desc = "翻译选区" })
 ```
 
 ## 行为
